@@ -18,4 +18,4 @@ part1 :: String -> Int
 part1 = product . map snd . take 3 . counts . readNumbers
 
 main :: IO ()
-main = interact $ show . part1
+main = part1 <$> getContents >>= print
