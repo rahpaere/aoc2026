@@ -4,8 +4,9 @@ readNumbers :: String -> [Int]
 readNumbers = map read . words
 
 countItems :: [Int] -> (Int, Int)
-countItems [] = (0, 0)
-countItems items@(x:_) = (length items, x)
+countItems items
+    | null items = (0, undefined)
+    | (x:_) <- items = (length items, x)
 
 counts :: [Int] -> [(Int, Int)]
 counts = sort . map countItems . group . sort
