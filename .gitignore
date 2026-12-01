@@ -1,0 +1,9 @@
+input.txt
+sample.txt
+*.hi
+*.o
+part1
+part2
+alt
+.ghc*
+*.pyc
