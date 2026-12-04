@@ -3,3 +3,4 @@
 1. [Dusty Shed](https://adventofcode.com/2026/day/1)
 1. [Fulminating Farmland](https://adventofcode.com/2026/day/2)
 1. [Foggy Forest](https://adventofcode.com/2026/day/3)
+1. [Perilous Pier](https://adventofcode.com/2026/day/4)

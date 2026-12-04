@@ -1,5 +1,4 @@
-input.txt
-sample.txt
+*.txt
 *.hi
 *.o
 part1
