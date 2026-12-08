@@ -6,3 +6,4 @@
 1. [Perilous Pier](https://adventofcode.com/2026/day/4)
 1. [Rhythmic Factory](https://adventofcode.com/2026/day/5)
 1. [Obscured Airfield](https://adventofcode.com/2026/day/6)
+1. [Lava Flows](https://adventofcode.com/2026/day/7)
