@@ -7,3 +7,6 @@
 1. [Rhythmic Factory](https://adventofcode.com/2026/day/5)
 1. [Obscured Airfield](https://adventofcode.com/2026/day/6)
 1. [Lava Flows](https://adventofcode.com/2026/day/7)
+1. [Word Pass](https://adventofcode.com/2026/day/8)
+1. [Peaceful Parlor](https://adventofcode.com/2026/day/9)
+1. [Icy Expanse](https://adventofcode.com/2026/day/10)
