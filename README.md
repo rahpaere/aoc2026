@@ -10,3 +10,5 @@
 1. [Word Pass](https://adventofcode.com/2026/day/8)
 1. [Peaceful Parlor](https://adventofcode.com/2026/day/9)
 1. [Icy Expanse](https://adventofcode.com/2026/day/10)
+1. [Sprawling Warehouse](https://adventofcode.com/2026/day/11)
+1. [Unfathomable Workshop](https://adventofcode.com/2026/day/12)
