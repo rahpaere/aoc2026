@@ -81,4 +81,4 @@ printTime = sum . map printTime' . Map.toList
             where positionFactor = 1 + y + 1000 * x
 
 main :: IO ()
-main = printTime . deduce . readBoard <$> getContents >>= print
+main = print =<< printTime . deduce . readBoard <$> getContents
