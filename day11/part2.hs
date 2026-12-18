@@ -1,4 +1,5 @@
-import Data.List
+import Control.Lens
+import Data.List.Ordered
 import Text.Parsec
 
 data Operation = AccPlus Int | MinusAcc Int deriving (Show)
@@ -6,6 +7,8 @@ data Operation = AccPlus Int | MinusAcc Int deriving (Show)
 type Condition = Maybe (Ordering, Int)
 
 type Instruction = (Operation, Condition)
+
+type Range = (Int, Int)
 
 operand :: Parsec String () Int
 operand = read <$> ((option "" $ string "-") <> many1 digit)
@@ -40,36 +43,46 @@ parseInstructions = parseInstruction `sepEndBy1` newline <* eof
 parseInput :: String -> [Instruction]
 parseInput = either (error . show) id . parse parseInstructions ""
 
-evalOperation :: Operation -> Int -> Int
-evalOperation (AccPlus x) = (+ x)
-evalOperation (MinusAcc x) = (x -)
+invertOperation :: Operation -> Range -> Range
+invertOperation (AccPlus x) (yMin, yMax) = (yMin - x, yMax - x)
+invertOperation (MinusAcc x) (yMin, yMax) = (x - yMax, x - yMin)
 
-evalInstruction :: Instruction -> Int -> Int
-evalInstruction (op, Nothing) x = evalOperation op x
-evalInstruction (op, Just (order, y)) x =
-  if x `compare` y == order then evalOperation op x else x
+splitRange :: Condition -> Range -> ([Range], [Range])
+splitRange Nothing x = ([x], [])
+splitRange (Just (ordering, y)) x@(xMin, xMax) =
+  case over both ((== ordering) . (`compare` y)) x of
+    (True, True) -> ([x], [])
+    (True, False) -> ([(xMin, y - 1)], [(y, xMax)])
+    (False, True) -> ([(y + 1, xMax)], [(xMin, y)])
+    (False, False) -> ([], [x])
 
-evalInstructions :: [Instruction] -> Int -> Int
-evalInstructions instrs acc = foldl' (flip evalInstruction) acc instrs
-
-invertOperation :: Operation -> Int -> Int
-invertOperation (AccPlus x) = (subtract x)
-invertOperation (MinusAcc x) = (x -)
-
-invertInstruction :: Instruction -> Int -> [Int]
-invertInstruction (op, Nothing) x = [invertOperation op x]
-invertInstruction (op, Just (order, y)) x =
-  (if x `compare` y /= order then [x] else [])
-    ++ (if x' `compare` y == order then [x'] else [])
+invertInstruction :: Instruction -> Range -> [Range]
+invertInstruction (oper, cond) x = noop ++ inverted
   where
-    x' = invertOperation op x
+    noop = snd . splitRange cond $ x
+    inverted = fst . splitRange cond . invertOperation oper $ x
 
-solve :: [Instruction] -> Int -> [Int]
-solve [] x = [x]
-solve (instr : instrs) x = nub . concatMap (solve instrs) $ invertInstruction instr x
+mergeRanges :: [Range] -> [Range]
+mergeRanges [] = []
+mergeRanges [x] = [x]
+mergeRanges (x@(xMin, xMax) : ys@((yMin, yMax) : rest))
+  | yMin <= xMax + 1 = mergeRanges $ (xMin, max xMax yMax) : rest
+  | otherwise = x : mergeRanges ys
+
+solveInstruction :: Instruction -> [Range] -> [Range]
+solveInstruction instr = mergeRanges . nubSort . concatMap (invertInstruction instr)
+
+solve :: Int -> [Instruction] -> [Range]
+solve x = foldr solveInstruction [(x, x)]
+
+rangeSize :: Range -> Int
+rangeSize (x, y) = y + 1 - x
+
+rangesSize :: [Range] -> Int
+rangesSize = sum . map rangeSize
 
 part2 :: String -> Int
-part2 = length . (`solve` 2026) . reverse . parseInput
+part2 = rangesSize . solve 2026 . parseInput
 
 main :: IO ()
 main = print =<< part2 <$> getContents
