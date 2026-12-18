@@ -1,8 +1,8 @@
+import Algorithm.Search
 import Data.List
 import Data.List.Split
 import Data.Map (Map)
 import qualified Data.Map as Map
-import Data.Maybe
 import Data.Set (Set)
 import qualified Data.Set as Set
 
@@ -18,11 +18,6 @@ data Cave = Cave
     shelters :: State
   }
   deriving (Show)
-
-data Search = Search
-  { parents :: Map State State,
-    queue :: [State]
-  }
 
 findCoords :: (String -> [Int]) -> String -> [Point]
 findCoords f =
@@ -46,12 +41,6 @@ readCave = Cave <$> readPaths <*> readRobots <*> readShelters
 readCaves :: String -> [Cave]
 readCaves = map readCave . splitOn "\n\n"
 
-distance :: Point -> Point -> Int
-distance (x1, y1) (x2, y2) = abs (x1 - x2) + abs (y1 - y2)
-
-heuristic :: Cave -> State -> Int
-heuristic (Cave {shelters = goal}) state = maximum $ distance <$> goal <*> state
-
 pathTo :: (Eq a, Ord a) => Map a a -> a -> Maybe [a]
 pathTo parents x = case Map.lookup x parents of
   Nothing -> Nothing
@@ -62,30 +51,42 @@ pathCost parents x = case pathTo parents x of
   Nothing -> maxBound
   Just path -> length path - 1
 
+heuristicFn :: Cave -> State -> Int
+heuristicFn Cave {paths = spaces, shelters = goals} =
+  maximum . map costFn
+  where
+    costFn :: Point -> Int
+    costFn p = Map.findWithDefault maxBound p costs
+
+    costs :: Map Point Int
+    costs = search (Map.fromList [(p, p) | p <- goals]) (Set.fromList goals) goals
+
+    search :: Map Point Point -> Set Point -> [Point] -> Map Point Int
+    search parents _ [] = Map.fromList [(p, pathCost parents p) | p <- Set.toList spaces]
+    search parents explored (p@(x, y) : queue) = search parents' explored' queue'
+      where
+        neighbors = Set.fromList [(x, y - 1), (x, y + 1), (x - 1, y), (x + 1, y)]
+        nextStates = Set.difference (Set.intersection neighbors spaces) explored
+        explored' = Set.union explored nextStates
+        queue' = queue ++ Set.toList nextStates
+        parents' = Map.union parents $ Map.fromList [(n, p) | n <- Set.toList nextStates]
+
 neighborPoints :: Points -> Point -> [Point]
-neighborPoints floor p@(x, y) = map attempt candidates
+neighborPoints spaces p@(x, y) = map attempt candidates
   where
     candidates = [(x, y - 1), (x, y + 1), (x - 1, y), (x + 1, y)]
 
     attempt :: Point -> Point
-    attempt p' = if p' `Set.member` floor then p' else p
+    attempt p' = if p' `Set.member` spaces then p' else p
 
 neighborStates :: Points -> State -> [State]
-neighborStates floor = transpose . map (neighborPoints floor)
+neighborStates spaces = nub . transpose . map (neighborPoints spaces)
 
 solveCave :: Cave -> Int
-solveCave (Cave {paths = floor, robots = start, shelters = goals}) =
-  search' (Map.fromList [(start, start)]) (Set.singleton start) [start]
-  where
-    search' :: Map State State -> Set State -> [State] -> Int
-    search' parents _ [] = pathCost parents goals
-    search' parents explored (state : queue) = search' parents' explored' queue'
-      where
-        neighbors = Set.fromList $ neighborStates floor state
-        nextStates = Set.difference neighbors explored
-        explored' = Set.union explored nextStates
-        queue' = queue ++ Set.toList nextStates
-        parents' = Map.union parents $ Map.fromList [(n, state) | n <- Set.toList nextStates]
+solveCave cave@(Cave {paths = spaces, robots = start, shelters = goal}) =
+  case aStar (neighborStates spaces) (const $ const 1) (heuristicFn cave) (== goal) start of
+    Nothing -> error "no path found"
+    Just (cost, _) -> cost
 
 solveCaves :: [Cave] -> Int
 solveCaves = product . map solveCave
